@@ -70,11 +70,11 @@ Rules:
 - **Size:** above `triage.warnAboveTickets` (10) tickets, warn and suggest a split; allow it if the owner keeps it. A spec should fit one goal run.
 - **Build order:** with several specs, propose an order. Each later spec gets `After: <spec-name>` naming its predecessor, plus a blocked-by link where the tracker has one.
 
-**Assumptions check (advisory).** Once the grouping is drafted, check what the proposed specs' tickets assume about the system as it stands, so the owner sees a false premise before anything is grouped. The listing rules, the checker's brief and `guard tally` are in `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`; `guard` is `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/guard.pyz"`.
+**Assumptions check (advisory).** Once the grouping is drafted, check what the proposed specs' tickets assume about the system as it stands, so the owner sees a false premise before anything is grouped. The listing rules, the checker's brief and `rubric tally` are in `${CLAUDE_PLUGIN_ROOT}/references/specs/assumptions.md`; `rubric` is `uv run -q --no-project --python ">=3.11" "${CLAUDE_PLUGIN_ROOT}/runtime/rubric.pyz"`.
 
-1. Run `guard current-state --check`. On `missing` or `stale`, put one line in the proposal (`Assumptions not checked: <what it printed>`) and skip the rest; triage never stops for it.
+1. Run `rubric current-state --check`. On `missing` or `stale`, put one line in the proposal (`Assumptions not checked: <what it printed>`) and skip the rest; triage never stops for it.
 2. On `fresh` (the first word; a `warning:` line under it goes in the proposal as one line and changes nothing else), list the assumptions of each proposed spec from its tickets, numbered under the proposed spec name, and save every ID to a file outside the repository (`mktemp`), one per line.
-3. Start one `fullstack-dev-skills:assumption-checker` agent with the list and that reference's brief. Save the table with its verdicts to a second file outside the repository and run `guard tally <table-file> --allowed holds,conflicts,unknown --expected <ids-file>`. When it refuses, rerun the checker for the rows it names.
+3. Start one `fullstack-dev-skills:assumption-checker` agent with the list and that reference's brief. Save the table with its verdicts to a second file outside the repository and run `rubric tally <table-file> --allowed holds,conflicts,unknown --expected <ids-file>`. When it refuses, rerun the checker for the rows it names.
 4. Carry every `conflicts` and `unknown` row into Step 4 as a flag on its ticket, with the tally line quoted above them.
 
 This check writes nothing to the repository or the tracker, and no ticket is moved, dropped or regrouped because of a verdict. `spec:create` runs the check again as its gate and records the result.

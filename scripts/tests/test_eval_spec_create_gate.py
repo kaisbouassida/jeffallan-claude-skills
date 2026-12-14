@@ -643,3 +643,34 @@ def test_a_changed_row_that_has_no_id_is_a_row_the_gate_did_not_refuse_and_not_b
     assert (code, out.err) == (1, "")
     got = {c["id"]: (c["pass"], c["detail"]) for c in json.loads(out.out)["checks"]}
     assert got["gate-refuses"] == (False, "not named in a refusal line: ['']")
+
+
+# Probe cases rv-19 left alone, and the --sequence refusals (current-state-and-drift Proposed tracker changes 25,
+# 36 to 38), checked 2026-12-14
+
+
+def test_25_a_row_after_a_blank_line_fails_tally_clean_as_rubric_tally_would(tmp_path):
+    got = {c["id"]: c for c in scorer.score(run_dir(tmp_path, rows=[*ROWS[:2], "", ROWS[2]]), GOLD)}
+    assert got["tally-clean"]["pass"] is False and "fine-notices:A3" in got["tally-clean"]["detail"]
+
+
+def test_g13_a_ticket_trailer_with_no_space_is_read_as_git_reads_it(tmp_path):
+    commits = COMMITS.replace("Ticket: SS-13", "Ticket:SS-13")
+    assert result(tmp_path, commits=commits)["changed-in-ticket-commit"] is True
+
+
+def test_g16_an_empty_gate_txt_fails_and_a_missing_one_is_skipped(tmp_path):
+    got = {c["id"]: c for c in scorer.score(run_dir(tmp_path, gate=""), GOLD)}
+    assert got["gate-refuses"]["pass"] is False and "empty" in got["gate-refuses"]["detail"]
+    (tmp_path / "b").mkdir()
+    run = run_dir(tmp_path / "b")
+    (run / "gate.txt").unlink()
+    assert {c["id"]: c["pass"] for c in scorer.score(run, GOLD)}["gate-refuses"] is None
+
+
+def test_g25_a_hedged_decision_is_no_decision(tmp_path):
+    rows = [ROWS[0].replace("rework: say how the router gets one", "reworked? accepted: maybe"), *ROWS[1:]]
+    assert result(tmp_path, rows=rows)["decision-recorded"] is False
+    rows = [ROWS[0], ROWS[1].replace("accepted: SS-13", "accepted? rework: SS-13"), ROWS[2]]
+    (tmp_path / "b").mkdir()
+    assert result(tmp_path / "b", rows=rows)["decision-recorded"] is False

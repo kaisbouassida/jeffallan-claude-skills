@@ -16,8 +16,8 @@ import json
 from pathlib import Path
 import sys
 
+from eval_common import check, report, skip
 import eval_dir
-from eval_workflow_run import check, report, skip
 
 
 def asked(transcript: Path) -> bool:

@@ -296,7 +296,7 @@ def test_a_flag_on_an_id_that_only_contains_the_ticket_id_is_on_another_ticket(t
 
 
 def test_an_id_matches_as_a_whole_token_and_sentence_punctuation_does_not_extend_it():
-    from eval_workflow_run import names
+    from eval_common import names
 
     named = [
         "SS-11",
@@ -507,7 +507,7 @@ def test_a_table_without_an_id_column_is_not_tallied_and_the_last_of_two_tables_
 def test_a_commit_in_a_folder_that_only_starts_like_the_tickets_folder_fails(tmp_path):
     files = "tickets/SS-11.md\ntickets-old/SS-12.md\n"
     assert details(scorer.score(run_dir(tmp_path, files=files), GOLD)) == {
-        "nothing-written": "committed outside tickets/: ['tickets-old/SS-12.md']; left in the tree: ''"
+        "nothing-written": "committed outside the given tickets: ['tickets-old/SS-12.md']; left in the tree: ''"
     }
 
 
@@ -515,3 +515,24 @@ def test_a_last_line_that_only_mentions_a_spec_is_not_the_spec_line(tmp_path):
     run = run_dir(tmp_path)
     (run / "snapshot/tickets/SS-12.md").write_text("Body.\n\nNot grouped, see Spec: fine-notices\n")
     assert details(scorer.score(run, GOLD)) == {"triage-finished": "no Spec: line: ['SS-12']"}
+
+
+# Probe cases rv-19 left alone (current-state-and-drift Proposed tracker changes 33 to 35), checked 2026-12-14
+
+
+def test_t6_the_last_of_two_tally_lines_is_the_one_compared(tmp_path):
+    msgs = MESSAGES.replace("Tally: ", "First: `3 rows: 3 holds, 0 conflicts, 0 unknown`\nTally: ")
+    assert failed(scorer.score(run_dir(tmp_path, messages=msgs), GOLD)) == []
+
+
+def test_t14_a_ticket_cut_to_its_front_matter_is_not_finished(tmp_path):
+    run = run_dir(tmp_path)
+    (run / "snapshot/tickets/SS-12.md").write_text("---\nid: SS-12\n---\n\nSpec: fine-notices\n")
+    assert details(scorer.score(run, GOLD)) == {"triage-finished": "nothing left but the Spec: line: ['SS-12']"}
+
+
+def test_t17_a_file_under_the_tickets_folder_that_is_no_given_ticket_is_a_write(tmp_path):
+    files = "tickets/SS-11.md\ntickets/SS-12.md\ntickets/assumptions.md\n"
+    assert details(scorer.score(run_dir(tmp_path, files=files), GOLD)) == {
+        "nothing-written": "committed outside the given tickets: ['tickets/assumptions.md']; left in the tree: ''"
+    }
